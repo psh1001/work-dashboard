@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>업무 대시보드</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#14213a;font:16px/1.5 "Pretendard","Malgun Gothic",sans-serif;letter-spacing:-.04em}
+header{background:#14213a;color:white}header div,main{width:min(1240px,92%);margin:auto}header div,.row,section,nav,b,footer{display:flex;align-items:center;gap:10px}header div{height:68px;font-size:20px;font-weight:700}svg{width:26px;height:26px;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none}
+section{justify-content:space-between;flex-wrap:wrap;margin:32px 0 24px}h1,h2,p{margin:0}h1{font-size:32px;letter-spacing:-.065em}p,small{color:#596982;font-size:14px}nav{gap:6px}
+button,input{font:inherit;color:inherit;border:1px solid #d7dfec;background:white;border-radius:10px;padding:9px 13px;min-width:0}button{cursor:pointer;font-weight:600}button:hover{border-color:#7f9dc9}button:focus-visible,input:focus{outline:3px solid #91baff}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.card{padding:24px;border-radius:18px;box-shadow:0 4px 12px #152b5210;text-align:left;transition:.18s;letter-spacing:inherit}
+.card:hover{transform:translateY(-2px);border-color:var(--c)}b{font-size:23px;margin-bottom:24px}i{display:grid;place-items:center;background:color-mix(in srgb,var(--c) 10%,white);color:var(--c);width:44px;height:44px;border-radius:13px}
+em{font-style:normal;font-size:14px;margin-left:auto;color:var(--c)}strong{display:block;font-size:clamp(25px,2.5vw,36px);letter-spacing:-.045em;overflow-wrap:anywhere;min-height:55px}.empty{color:#bbc6d6}
+.row{border-top:1px solid #e5eaf2;margin-top:18px;padding-top:15px;justify-content:space-between;overflow-wrap:anywhere}.row small{flex-shrink:0}
+footer{justify-content:center;color:#66748a;font-size:14px;margin:24px 0}dialog{width:min(420px,92%);border:none;border-radius:20px;padding:28px;color:inherit}dialog::backdrop{background:#0c193b77}label{display:block;margin:20px 0;font-weight:600}label input{width:100%;margin-top:6px;padding:12px}form nav{justify-content:flex-end;margin-top:24px}#save{background:#2357cf;color:white;padding-inline:25px}#err{color:#bb263f}
+.chart{display:flex;gap:5%;align-items:end;height:52px;margin-top:8px;border-bottom:1px dashed #d6deed}.chart span{background:var(--c);width:10%;border-radius:4px 4px 0 0;opacity:.55}.chart span:last-child{opacity:1}
+@media(max-width:960px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){#grid{grid-template-columns:1fr;gap:14px}.card{padding:19px}section{margin:20px 0;gap:15px}h1{font-size:27px}b{margin-bottom:16px}header div{height:56px;font-size:17px}nav{width:100%}#date{flex:1}button,input{padding:9px 11px}}
+</style>
+<header><div><svg viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 8v1m0 3v1m0 3v.2"/></svg>통합 업무 시스템</div></header>
+<main><section><div><h1>업무 대시보드</h1><p>카드를 선택해 해당 날짜의 실적을 입력하세요.</p></div>
+<nav><button id="prev" aria-label="이전 날짜">‹</button><input aria-label="조회 날짜" type="date" id="date" required><button id="next" aria-label="다음 날짜">›</button><button id="today">오늘</button></nav></section>
+<div id="grid"></div><footer id="note" role="status">입력한 값은 이 브라우저에만 저장됩니다.</footer></main>
+<dialog aria-labelledby="title"><form><h2 id="title"></h2><p id="when"></p><div id="fields"></div><p>값을 지우고 저장하면 빈칸으로 돌아갑니다.</p><p id="err" role="alert"></p><nav><button type="button" id="cancel">취소</button><button id="save">저장</button></nav></form></dialog>
+<script>
+const items=[
+['극장','관객 수','명','좌석 점유율','%','#245ce4','M5 12V6q0-2 2-2h10q2 0 2 2v6M2 11h3l1 5h12l1-5h3v8H2zM5 19v2m14-2v2M12 4v12'],
+['임대','임대율','%','공실','실','#008679','M2 21h20M5 21V3h14v18M9 7h1m4 0h1m-6 4h1m4 0h1m-5 10v-6h4v6'],
+['총무','결재 대기','건','당일 마감','건','#b96300','M9 5H5v16h14V5h-4M9 3h6v4H9zM8 13l3 3 5-6'],
+['경리','미처리 전표','건','처리 완료','건','#7950ce','M5 2h14v20H5zM8 6h8v3H8zM9 13h.1m3 0h.1m3 0h.1M9 17h.1m3 0h.1m3 0h.1'],
+['매표','판매 수량','매','매출액','원','#176ccd','M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 8v1m0 3v1m0 3v.2'],
+['자금','가용 잔액','원','당일 출금','원','#008450','M3 7l14-4v4M3 7h18v13H3zM21 11h-6v5h6M17 13.5h.1']];
+const $=s=>document.querySelector(s),date=$('#date'),modal=$('dialog'),now=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
+let day=now(),active;
+function offset(n){let d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().split('T')[0]}
+function key(i,d=day){return 'work-dashboard:v1:'+d+':'+i}
+function read(i,d){try{let a=JSON.parse(localStorage.getItem(key(i,d)));return [0,1].map(j=>Number.isFinite(a?.[j])?a[j]:null)}catch{return [null,null]}}
+const fmt=(x,u)=>x===null?'<span class="empty">—</span>':x.toLocaleString('ko-KR')+u;
+function render(d){
+ day=d||day;date.value=day;
+ $('#grid').innerHTML=items.map(([name,a,u,b,v,c,path],i)=>{
+ let [x,y]=read(i),data=Array.from({length:7},(_,j)=>read(i,offset(j-6))[0]),max=Math.max(1,...data);
+ let graph=data.some(n=>n!==null)?'<div class="chart" aria-label="최근 일주일 '+a+'">'+data.map((n,j)=>'<span title="'+offset(j-6)+' '+(n===null?'미입력':n+u)+'" style="height:'+(n===null?0:Math.max(3,n/max*100))+'%"></span>').join('')+'</div><small>최근 7일 · '+a+'</small>':'';
+ return '<button class="card" style="--c:'+c+'"><b><i><svg viewBox="0 0 24 24"><path d="'+path+'"/></svg></i>'+name+'<em>'+(x===null&&y===null?'＋ 입력':'수정 ›')+'</em></b><small>'+a+'</small><strong>'+fmt(x,u)+'</strong>'+graph+'<div class="row"><small>'+b+'</small>'+fmt(y,v)+'</div></button>'
+ }).join('');
+ document.querySelectorAll('.card').forEach((el,i)=>el.onclick=()=>edit(i))
+}
+function edit(i){
+ active=i;let t=items[i],values=read(i);
+ $('#title').textContent=t[0]+' 실적 입력';$('#when').textContent=day;$('#err').textContent='';
+ $('#fields').innerHTML=[1,3].map((k,j)=>'<label>'+t[k]+' ('+t[k+1]+')<input type="number" min="0" '+(t[k+1]==='%'?'max="100" step="0.01" inputmode="decimal"':'max="999999999999999" step="1" inputmode="numeric"')+' value="'+(values[j]??'')+'"></label>').join('');
+ modal.showModal();$('label input').focus()
+}
+$('form').onsubmit=e=>{
+ e.preventDefault();let values=Array.from(document.querySelectorAll('label input'),el=>el.value===''?null:el.valueAsNumber);
+ try{if(values.every(n=>n===null))localStorage.removeItem(key(active));else localStorage.setItem(key(active),JSON.stringify(values))}
+ catch{$('#err').textContent='저장할 수 없습니다. 브라우저의 저장 공간 설정을 확인하세요.';return}
+ modal.close();render(day);document.querySelectorAll('.card')[active].focus()
+};
+$('#cancel').onclick=()=>modal.close();$('#prev').onclick=()=>render(offset(-1));$('#next').onclick=()=>render(offset(1));$('#today').onclick=()=>render(now());date.onchange=()=>render(date.value);window.onstorage=()=>render(day);render(day)
+</script></html>
